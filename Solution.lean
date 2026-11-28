@@ -164,6 +164,90 @@ theorem separated_centers [Nontrivial V] (G : SimpleGraph V) (hg : G.Connected) 
     · exact mem_filter.mpr ⟨mem_univ _,hle v (circle_subset_peaks G u h)⟩
   exact ⟨T,hT,ht,by simpa only [card_insert_of_notMem internal,leaves] using card_le_card inc⟩
 
+omit [Fintype V] in
+/-- A walk leaving a region meets a vertex on its prescribed boundary. -/
+private theorem walk_exit {G : SimpleGraph V} {S D : Set V} {x y : V}
+    (boundary : ∀ a ∈ S, ∀ b, G.Adj a b → b ∈ S ∨ b ∈ D)
+    (p : G.Walk x y) (hx : x ∈ S) (hy : y ∉ S) : ∃ z ∈ D, z ∈ p.support := by
+  induction p with
+  | nil => contradiction
+  | @cons a b c e p ih =>
+    rcases boundary a hx b e with h | h
+    · obtain ⟨z,hz,hp⟩ := ih h hy
+      exact ⟨z,hz,List.mem_cons_of_mem _ hp⟩
+    · exact ⟨b,h,List.mem_cons_of_mem _ p.start_mem_support⟩
+
+omit [Fintype V] in
+private theorem geodesic_via {G : SimpleGraph V} {x y z : V}
+    (p : G.Walk x y) (hp : p.length = G.dist x y) (hz : z ∈ p.support) :
+    G.dist x z + G.dist z y ≤ G.dist x y := by
+  have hl := G.dist_le (p.takeUntil z hz)
+  have hr := G.dist_le (p.dropUntil z hz)
+  have eq := congrArg SimpleGraph.Walk.length (p.take_spec hz)
+  simp only [Walk.length_append] at eq
+  omega
+
+/-- In a component separated from b by the root and its outer sphere, the layer
+at complementary depth consists of farthest vertices for the center b. -/
+theorem complementary_layer (G : SimpleGraph V) (hg : G.Connected) {u b : V}
+    (hb : b ∈ centers G) {S : Set V} (outside : b ∉ S)
+    (barrier : ∀ x ∈ S, ∀ y, G.Adj x y → y ∈ S ∨ y = u ∨ y ∈ circle G u)
+    {x : V} (inside : x ∈ S) (level : G.dist x u + G.dist u b = eccentricity G u) :
+    x ∈ circle G b := by
+  obtain ⟨p,hp⟩ := hg.exists_walk_length_eq_dist x b
+  obtain ⟨z,hz,hit⟩ := walk_exit (D := {v | v = u ∨ v ∈ circle G u}) barrier p inside outside
+  have via := geodesic_via p hp hit
+  have ub := (mem_filter.mp hb).2 u
+  have xb := dist_bound G b x
+  refine mem_filter.mpr ⟨mem_univ _,?_⟩
+  rcases hz with rfl | hz
+  · omega
+  · have az := (mem_filter.mp hz).2
+    have left : G.dist z u ≤ G.dist z x + G.dist x u := hg.dist_triangle
+    have right : G.dist z u ≤ G.dist z b + G.dist b u := hg.dist_triangle
+    rw [G.dist_comm (u := z) (v := x)] at left
+    rw [G.dist_comm (u := b) (v := u)] at right
+    omega
+
+/-- If the farthest vertex of b is unique, so is any vertex at the complementary
+depth on the other side of this separation. -/
+theorem unique_complementary_layer (G : SimpleGraph V) (hg : G.Connected) {u b : V}
+    (hb : b ∈ centers G) (one : (circle G b).card = 1) {S : Finset V} (outside : b ∉ S)
+    (barrier : ∀ x ∈ S, ∀ y, G.Adj x y → y ∈ S ∨ y = u ∨ y ∈ circle G u) :
+    (S.filter (fun x => G.dist x u + G.dist u b = eccentricity G u)).card ≤ 1 := by
+  rw [← one]
+  exact card_le_card fun x hx => complementary_layer G hg hb (S := (S : Set V))
+    outside barrier (mem_filter.mp hx).1 (mem_filter.mp hx).2
+
+/-- At the next depth, a vertex which is not farthest from b forces a farthest
+vertex of u reachable from both x and b along geodesics directed away from u. -/
+theorem next_layer_connector (G : SimpleGraph V) (hg : G.Connected) {u b : V}
+    (hb : b ∈ centers G) {S : Set V} (outside : b ∉ S)
+    (barrier : ∀ x ∈ S, ∀ y, G.Adj x y → y ∈ S ∨ y = u ∨ y ∈ circle G u)
+    {x : V} (inside : x ∈ S) (level : G.dist x u + G.dist u b = eccentricity G u + 1)
+    (notFar : x ∉ circle G b) :
+    ∃ a ∈ circle G u, G.dist x a + G.dist x u = eccentricity G u ∧
+      G.dist b a + G.dist b u = eccentricity G u := by
+  obtain ⟨p,hp⟩ := hg.exists_walk_length_eq_dist x b
+  obtain ⟨a,ha,hit⟩ := walk_exit (D := {v | v = u ∨ v ∈ circle G u}) barrier p inside outside
+  have via := geodesic_via p hp hit
+  have ub := (mem_filter.mp hb).2 u
+  have xb := dist_bound G b x
+  have strict : G.dist x b < eccentricity G b := lt_of_le_of_ne xb (fun h =>
+    notFar (mem_filter.mpr ⟨mem_univ _,h⟩))
+  rcases ha with rfl | ha
+  · omega
+  · refine ⟨a,ha,?_⟩
+    have au := (mem_filter.mp ha).2
+    have left : G.dist a u ≤ G.dist a x + G.dist x u := hg.dist_triangle
+    have right : G.dist a u ≤ G.dist a b + G.dist b u := hg.dist_triangle
+    rw [G.dist_comm (u := a) (v := x)] at left
+    rw [G.dist_comm (u := a) (v := b)] at via right
+    rw [G.dist_comm (u := u) (v := b)] at level
+    omega
+
+#print axioms unique_complementary_layer
+#print axioms next_layer_connector
 #print axioms separated_centers
 #print axioms min_circle_two
 end RadialCircles
