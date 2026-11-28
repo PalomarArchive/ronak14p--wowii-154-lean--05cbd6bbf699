@@ -1,0 +1,60 @@
+version: "v0.4"
+project:
+  name: "A fifteen-vertex counterexample to Graffiti.pc Conjecture 154"
+  description: "A connected graph has maximum leaf number eight and central radial-circle orders ranging from one to eight, refuting the proposed bound of nine."
+  authors: ["Ronak Patel (Avon Labs)"]
+  responsible_maintainers: ["Ronak Patel (Avon Labs)"]
+  license: Apache-2.0
+classification:
+  arxiv: [math.CO]
+  msc2020: ["05C05", "05C12"]
+sources:
+  - title: "A fifteen-vertex counterexample to Graffiti.pc Conjecture 154"
+    authors: ["Ronak Patel (Avon Labs)"]
+    type: original-proof
+    relationship: other
+    location: "Accompanying manuscript, paper.pdf"
+  - title: "Written on the Wall II, Conjecture 154"
+    authors: ["Ermelinda DeLaViña"]
+    type: "conjecture list"
+    relationship: background
+    location: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/files/wowiiaii.pdf"
+  - title: "Computational study of lower bounds for the spanning-tree leaf number"
+    authors: ["takumayellow/math-autoresearch"]
+    type: "research note"
+    relationship: background
+    location: "https://github.com/takumayellow/math-autoresearch/tree/c24c95c4e0f706f5e236ad6b5bd68ca9a851710c/papers/p0010_wowii_ls_lower_bounds"
+related_formalizations: []
+status:
+  scope: "Disproof of the proposed inequality on nontrivial finite connected simple graphs."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6.2"]
+      framework: "Codex"
+      tool_setup: "Graph search, Lean proof development and independent distance and spanning-tree enumeration."
+      cost:
+        wall_time: "Less than one day"
+        spend_usd: "not tracked"
+        hardware: "Local workstation"
+      prompting_notes: "Find and formally verify a counterexample to an open mathematical problem."
+  spend_usd: "not tracked"
+  notes: "An AI assistant helped construct the example, develop the proof, implement the checks and prepare the manuscript."
+fidelity:
+  divergences: "The formalization multiplies the real inequality by the positive minimum circle size and tests it on a graph of order fifteen."
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: "Machine-checked proof and independent exhaustive finite enumeration. Human peer review is pending."
+alignment:
+  namespace: RadialExample
+  statements:
+    - source: "Written on the Wall II, entry 154"
+      lean: RadialExample.not_conjecture154
+      module: Solution
+      status: proved
+      note: "Disproof of the nontrivial connected graph conjecture."
+acknowledgements: "Lean and Mathlib contributors."

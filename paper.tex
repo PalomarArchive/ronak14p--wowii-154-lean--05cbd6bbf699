@@ -1,0 +1,68 @@
+% Copyright 2026 Ronak Patel (Avon Labs). SPDX-License-Identifier: Apache-2.0
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,url}
+\title{A fifteen-vertex counterexample to Graffiti.pc Conjecture 154}
+\author{Ronak Patel (Avon Labs)}
+\date{November 27, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We construct a graph of radius three whose largest and smallest central radial circles have orders eight and one. Every spanning tree has at most eight leaves. This disproves the lower bound of nine proposed in entry 154 of \emph{Written on the Wall II}. Three short paths between two vertices give an upper bound independent of spanning-tree enumeration.
+\end{abstract}
+
+\paragraph{The inequality.}
+For a finite connected simple graph $G$, let $L_s(G)$ denote the maximum number of degree-one vertices of a spanning tree. A center has eccentricity equal to the radius $r$. Write $R(v)=\{w:d(v,w)=r\}$ for the radial circle of a center $v$. DeLaVi\~na's entry 154, announced August 8, 2005, proposes
+\[
+  L_s(G)\ \ge\ \frac{1+\max_v |R(v)|}{\min_v |R(v)|},
+\]
+where the extrema range over the centers~\cite{catalogue}. A computational study reduced the question for graphs of order at least two to the case of a center with a unique farthest vertex~\cite{study}. Its follow-up analysis recorded examples where proposed constructions stalled~\cite{followup}. Our example also refutes that study's proposed general single-farthest-center lemma.
+
+\paragraph{The graph.}
+On vertices $0,\dots,14$ take the union of the edges of the following six paths. Consecutive entries are joined.
+\[
+\begin{array}{lll}
+(3,2,5,4) & (3,6,14,4) & (3,7,8,4)\\
+(2,0,12,4)& (6,9,13,4)& (8,11,1,10,4).
+\end{array}
+\]
+The graph is connected and has nineteen edges. Breadth-first search from each vertex gives radius three. The complete list of centers and their radial circles is
+\[
+\begin{array}{cl@{\qquad}cl}
+\toprule
+v & R(v) & v & R(v)\\
+\midrule
+4 & \{3\} & 5 & \{1,6,7,9,11\}\\
+7 & \{0,1,5,9,10,12,13,14\} & 8 & \{0,2,6,9\}\\
+12 & \{1,3,6,7,9,11\} & 13 & \{0,1,2,3,7,11\}\\
+14 & \{0,1,2,7,11\} & & \\
+\bottomrule
+\end{array}
+\]
+The formal proof certifies the distance matrix by checking that entries change by at most one along an edge and that every vertex other than the root admits a step decreasing its entry by one.
+
+\paragraph{Upper bound for every spanning tree.}
+Write $P_A,P_B,P_C$ for the three paths in the first row of the construction. They have disjoint interiors. A spanning tree $T$ contains at most one complete path among the three. For a vertex $v$ put $e_T(v)=\max(0,\deg_T(v)-2)$. The degree sum of a tree gives
+\[
+  |\operatorname{Leaves}(T)|=2+\sum_v e_T(v).
+\]
+The sum of the corresponding excesses in $G$ is eight. Vertex 4 contributes four, and vertices $2,3,6,8$ contribute one each. We show that if $T$ had at least nine leaves, at most one unit of excess could be lost, and two complete paths would survive.
+
+If $T$ contains both $4$--$5$ and $4$--$14$, then $P_A$ survives whenever vertex 2 retains degree three, and $P_B$ survives whenever vertex 6 retains degree three. The third path survives whenever vertices 3 and 8 both retain degree three. The three conditions involve disjoint sets of degree-three vertices. A loss of at most one unit leaves at least two conditions satisfied.
+
+If exactly one of $4$--$5$ and $4$--$14$ is missing, vertex 4 loses at least one unit of excess and all four degree-three vertices must keep their full degree. Then $P_C$ survives, as does the path using the retained edge. If both edges are missing, vertex 4 alone loses at least two units. Every possibility contradicts the assumed nine leaves.
+
+In fact $L_s(G)=8$. Deleting $1$--$11$, $2$--$3$, $2$--$5$, $3$--$7$ and $9$--$13$ gives a spanning tree with eight leaves. Thus the proposed bound is $(1+8)/1=9>8$.
+
+\paragraph{Verification.}
+The accompanying Lean proof establishes the negation of the conjecture on nontrivial finite connected simple graphs. A separate Python program uses the Floyd--Warshall algorithm and checks all $\binom{19}{14}=11{,}628$ edge subsets of the required size. Among the 2,145 spanning trees, the counts with $3,4,5,6,7,8$ leaves are respectively $32,250,665,752,386,60$.
+
+\paragraph{Disclosure.}
+An AI assistant helped construct the example, develop the proof, implement the checks and prepare the manuscript.
+
+\begin{thebibliography}{9}
+\bibitem{catalogue} E. DeLaVi\~na. \emph{Written on the Wall II: Conjectures of Graffiti.pc}. University of Houston--Downtown, entry 154, August 8, 2005. \url{https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/files/wowiiaii.pdf}.
+\bibitem{study} takumayellow/math-autoresearch. Project p0010, Proposition 6.2, July 28, 2026. \url{https://github.com/takumayellow/math-autoresearch/tree/c24c95c4e0f706f5e236ad6b5bd68ca9a851710c/papers/p0010_wowii_ls_lower_bounds}.
+\bibitem{followup} takumayellow/math-autoresearch. Single-farthest-center problem, issue 4 and linked follow-up work, September 2026. \url{https://github.com/takumayellow/math-autoresearch/issues/4}.
+\end{thebibliography}
+\end{document}

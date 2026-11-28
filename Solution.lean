@@ -4,250 +4,279 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 @[expose] public section
-noncomputable section
-namespace RadialCircles
+namespace RadialExample
 open SimpleGraph Finset
-open scoped Classical
 variable {V : Type*} [Fintype V]
-def eccentricity (G : SimpleGraph V) (x : V) := univ.sup fun v => G.dist v x
-def circle (G : SimpleGraph V) (x : V) := univ.filter fun v => G.dist v x = eccentricity G x
-def centers (G : SimpleGraph V) := univ.filter fun x => ∀ v, eccentricity G x ≤ eccentricity G v
-def leaves (T : SimpleGraph V) := (univ.filter fun v => T.degree v = 1).card
 
-theorem dist_bound (G : SimpleGraph V) (x y : V) : G.dist y x ≤ eccentricity G x :=
-  le_sup (f := fun v => G.dist v x) (mem_univ y)
+/-- The orders of the radial circles, taken over all vertices of minimum eccentricity. -/
+noncomputable def circleSizes (G : SimpleGraph V) : Finset ℕ := by
+  classical
+  let e := fun u => univ.sup (fun v => G.dist v u)
+  let centers := univ.filter fun u => ∀ v, e u ≤ e v
+  exact centers.image fun u => (univ.filter fun v => G.dist v u = e u).card
 
-omit [Fintype V] in
-private theorem step (G : SimpleGraph V) (hg : G.Connected) {v r : V} (hn : v ≠ r) :
-    ∃ u, G.Adj v u ∧ G.dist u r + 1 = G.dist v r := by
-  obtain ⟨p,hp⟩ := hg.exists_walk_length_eq_dist v r
-  cases p with
-  | nil => exact (hn rfl).elim
-  | @cons _ u _ e q =>
-    have hq := G.dist_le q
-    have ht : G.dist v r ≤ G.dist v u + G.dist u r := hg.dist_triangle
-    rw [dist_eq_one_iff_adj.mpr e] at ht
-    simp only [Walk.length_cons] at hp
-    exact ⟨u,e,by omega⟩
+noncomputable def leaves (T : SimpleGraph V) : ℕ := by
+  classical
+  exact (univ.filter fun v => T.degree v = 1).card
 
-omit [Fintype V] in
-private def parent (G : SimpleGraph V) (hg : G.Connected) (r v : V) : V :=
-  if h : v = r then r else (step G hg h).choose
+/-- Entry 154, on nontrivial finite connected simple graphs. Multiplication by
+the positive minimum circle size expresses the original real inequality. -/
+def Conjecture154 : Prop := ∀ (W : Type) [Fintype W] [Nontrivial W] (G : SimpleGraph W),
+  G.Connected → ∀ h : (circleSizes G).Nonempty, ∃ T ≤ G, T.IsTree ∧
+    1 + (circleSizes G).max' h ≤ leaves T * (circleSizes G).min' h
 
-omit [Fintype V] in
-private theorem parent_step (G : SimpleGraph V) (hg : G.Connected) {r v : V} (h : v ≠ r) :
-    G.Adj v (parent G hg r v) ∧ G.dist (parent G hg r v) r + 1 = G.dist v r := by
-  simp only [parent,h,↓reduceDIte]
-  exact (step G hg h).choose_spec
+abbrev Vertex := Fin 15
+def neighbors : Array (List Vertex) := #[
+  [2, 12],
+  [10, 11],
+  [0, 3, 5],
+  [2, 6, 7],
+  [5, 8, 10, 12, 13, 14],
+  [2, 4],
+  [3, 9, 14],
+  [3, 8],
+  [4, 7, 11],
+  [6, 13],
+  [1, 4],
+  [1, 8],
+  [0, 4],
+  [4, 9],
+  [4, 6]]
+def distances : Array (Array ℕ) := #[
+  #[0, 4, 1, 2, 2, 2, 3, 3, 3, 4, 3, 4, 1, 3, 3],
+  #[4, 0, 4, 4, 2, 3, 4, 3, 2, 4, 1, 1, 3, 3, 3],
+  #[1, 4, 0, 1, 2, 1, 2, 2, 3, 3, 3, 4, 2, 3, 3],
+  #[2, 4, 1, 0, 3, 2, 1, 1, 2, 2, 4, 3, 3, 3, 2],
+  #[2, 2, 2, 3, 0, 1, 2, 2, 1, 2, 1, 2, 1, 1, 1],
+  #[2, 3, 1, 2, 1, 0, 3, 3, 2, 3, 2, 3, 2, 2, 2],
+  #[3, 4, 2, 1, 2, 3, 0, 2, 3, 1, 3, 4, 3, 2, 1],
+  #[3, 3, 2, 1, 2, 3, 2, 0, 1, 3, 3, 2, 3, 3, 3],
+  #[3, 2, 3, 2, 1, 2, 3, 1, 0, 3, 2, 1, 2, 2, 2],
+  #[4, 4, 3, 2, 2, 3, 1, 3, 3, 0, 3, 4, 3, 1, 2],
+  #[3, 1, 3, 4, 1, 2, 3, 3, 2, 3, 0, 2, 2, 2, 2],
+  #[4, 1, 4, 3, 2, 3, 4, 2, 1, 4, 2, 0, 3, 3, 3],
+  #[1, 3, 2, 3, 1, 2, 3, 3, 2, 3, 2, 3, 0, 2, 2],
+  #[3, 3, 3, 3, 1, 2, 2, 3, 2, 1, 2, 3, 2, 0, 2],
+  #[3, 3, 3, 2, 1, 2, 1, 3, 2, 2, 2, 3, 2, 2, 0]]
+def parents : Array (Array Vertex) := #[
+  #[0, 10, 0, 2, 12, 2, 3, 3, 4, 6, 4, 8, 0, 4, 4],
+  #[12, 1, 5, 7, 10, 4, 14, 8, 11, 13, 1, 1, 4, 4, 4],
+  #[2, 10, 2, 2, 5, 2, 3, 3, 4, 6, 4, 8, 0, 4, 4],
+  #[2, 11, 3, 3, 5, 2, 3, 3, 7, 6, 4, 8, 0, 9, 6],
+  #[12, 10, 5, 2, 4, 4, 14, 8, 4, 13, 4, 8, 4, 4, 4],
+  #[2, 10, 5, 2, 5, 5, 3, 3, 4, 13, 4, 8, 4, 4, 4],
+  #[2, 10, 3, 6, 14, 2, 6, 3, 4, 6, 4, 8, 4, 9, 6],
+  #[2, 11, 3, 7, 8, 2, 3, 7, 7, 6, 4, 8, 4, 4, 4],
+  #[12, 11, 3, 7, 8, 4, 3, 8, 8, 13, 4, 8, 4, 4, 4],
+  #[2, 10, 3, 6, 13, 4, 9, 3, 4, 9, 4, 8, 4, 9, 6],
+  #[12, 10, 5, 2, 10, 4, 14, 8, 4, 13, 10, 1, 4, 4, 4],
+  #[12, 11, 3, 7, 8, 4, 3, 8, 11, 13, 1, 11, 4, 4, 4],
+  #[12, 10, 0, 2, 12, 4, 14, 8, 4, 13, 4, 8, 12, 4, 4],
+  #[12, 10, 5, 6, 13, 4, 9, 8, 4, 13, 4, 8, 4, 13, 4],
+  #[12, 10, 3, 6, 14, 4, 14, 3, 4, 6, 4, 8, 4, 4, 14]]
 
-/-- Vertices with no neighbor farther from the specified root. -/
-def peaks (G : SimpleGraph V) (r : V) := univ.filter fun v =>
-  ∀ z, G.Adj v z → G.dist z r ≤ G.dist v r
+def relation (x y : Vertex) := y ∈ neighbors[x.val]!
+instance (x y : Vertex) : Decidable (relation x y) := inferInstanceAs (Decidable (_ ∈ _))
+def graph : SimpleGraph Vertex where
+  Adj := relation
+  symm := ⟨by decide +kernel⟩
+  loopless := ⟨by decide +kernel⟩
+instance : DecidableRel graph.Adj := fun x y => inferInstanceAs (Decidable (relation x y))
 
-theorem circle_subset_peaks (G : SimpleGraph V) (r : V) : circle G r ⊆ peaks G r := by
-  intro v hv
-  refine mem_filter.mpr ⟨mem_univ _,?_⟩
-  intro z _
-  simpa [(mem_filter.mp hv).2] using dist_bound G r z
+def depth (r x : Vertex) := distances[r.val]![x.val]!
+def parent (r x : Vertex) := parents[r.val]![x.val]!
+private theorem root_depth : ∀ r, depth r r = 0 := by decide +kernel
+private theorem down : ∀ r x, x ≠ r → graph.Adj x (parent r x) ∧
+    depth r (parent r x) + 1 = depth r x := by decide +kernel
+private theorem lip : ∀ r x y, graph.Adj x y → depth r x ≤ depth r y + 1 := by decide +kernel
 
-/-- Choose one inward edge at the local peaks, preserving all interior edges. -/
-private def layerGraph (G : SimpleGraph V) (hg : G.Connected) (r : V) : SimpleGraph V where
-  Adj x y := G.Adj x y ∧ (x ∈ peaks G r → y = parent G hg r x) ∧
-    (y ∈ peaks G r → x = parent G hg r y)
-  symm := ⟨fun _ _ h => ⟨h.1.symm,h.2.2,h.2.1⟩⟩
-  loopless := ⟨fun _ h => h.1.ne rfl⟩
-
-private theorem layer_reach (G : SimpleGraph V) (hg : G.Connected) (r x : V) :
-    (layerGraph G hg r).Reachable x r := by
+private theorem realize (r x : Vertex) : ∃ p : graph.Walk x r, p.length = depth r x := by
   by_cases h : x = r
-  · subst x; exact .refl _
-  let y := parent G hg r x
-  obtain ⟨e,down⟩ := parent_step G hg h
-  have notOuter : y ∉ peaks G r := by
-    intro hy
-    have hh := (mem_filter.mp hy).2 x e.symm
-    dsimp [y] at hh
-    omega
-  have edge : (layerGraph G hg r).Adj x y := ⟨e,fun _ => rfl,fun h => (notOuter h).elim⟩
-  exact edge.reachable.trans (layer_reach G hg r y)
-termination_by G.dist x r
+  · subst x; exact ⟨.nil,(root_depth _).symm⟩
+  obtain ⟨a,step⟩ := down r x h
+  obtain ⟨p,hp⟩ := realize r (parent r x)
+  exact ⟨.cons a p,by rw [Walk.length_cons,hp,step]⟩
+termination_by depth r x
 decreasing_by omega
 
-/-- All local peaks can be leaves simultaneously. -/
-theorem peak_leaves [Nontrivial V] (G : SimpleGraph V) (hg : G.Connected) (r : V) :
-    ∃ T ≤ G, T.IsTree ∧ ∀ v ∈ peaks G r, T.degree v = 1 := by
-  have hc : (layerGraph G hg r).Connected :=
-    {preconnected := fun x y => (layer_reach G hg r x).trans (layer_reach G hg r y).symm}
-  obtain ⟨T,hT,ht⟩ := hc.exists_isTree_le
-  refine ⟨T,hT.trans (fun _ _ h => h.1),ht,?_⟩
-  intro v hv
-  have inc : T.neighborFinset v ⊆ {parent G hg r v} := by
-    intro w hw
-    have e : T.Adj v w := by simpa using hw
-    simpa using (hT e).2.1 hv
-  have bound : T.degree v ≤ 1 := by simpa using card_le_card inc
-  have pos := ht.connected.preconnected.degree_pos_of_nontrivial v
-  omega
+theorem connected : graph.Connected :=
+  {preconnected := fun x y => (realize y x).choose.reachable}
 
-theorem circle_leaves [Nontrivial V] (G : SimpleGraph V) (hg : G.Connected) (r : V) :
-    ∃ T ≤ G, T.IsTree ∧ ∀ v ∈ circle G r, T.degree v = 1 := by
-  obtain ⟨T,h,ht,leaf⟩ := peak_leaves G hg r
-  exact ⟨T,h,ht,fun v hv => leaf v (circle_subset_peaks G r hv)⟩
-
-theorem sphere_bound [Nontrivial V] (G : SimpleGraph V) (hg : G.Connected) (r : V) :
-    ∃ T ≤ G, T.IsTree ∧ (circle G r).card ≤ leaves T := by
-  obtain ⟨T,hs,ht,hle⟩ := circle_leaves G hg r
-  exact ⟨T,hs,ht,card_le_card (fun x hx => mem_filter.mpr ⟨mem_univ _,hle x hx⟩)⟩
-
-/-- The known reduction of WOWII 154 in the case that all radial circles have size at least two. -/
-theorem min_circle_two [Nontrivial V] (G : SimpleGraph V) (hg : G.Connected) (a b : V)
-    (hb : 2 ≤ (circle G b).card) : ∃ T ≤ G, T.IsTree ∧
-      (circle G a).card+1 ≤ leaves T * (circle G b).card := by
-  obtain ⟨T,hs,ht,hle⟩ := sphere_bound G hg a
-  have non : (circle G a).Nonempty := by
-    obtain ⟨v,hv,hmax⟩ := (univ : Finset V).exists_max_image (fun v => G.dist v a) univ_nonempty
-    exact ⟨v,mem_filter.mpr ⟨hv,le_antisymm (dist_bound G a v) (Finset.sup_le (fun y hy => hmax y hy))⟩⟩
-  have pos := non.card_pos
-  refine ⟨T,hs,ht,?_⟩
-  have bound := Nat.mul_le_mul_left (leaves T) hb
-  omega
-omit [Fintype V] in
-private theorem separates_walk {G : SimpleGraph V} {S : Set V} {u x y : V}
-    (closed : ∀ a ∈ S, ∀ b, G.Adj a b → b = u ∨ b ∈ S)
-    (p : G.Walk x y) (hx : x ∈ S) (hy : y ∉ S) : u ∈ p.support := by
+private theorem lower {x y : Vertex} (r : Vertex) (p : graph.Walk x y) :
+    depth r x ≤ p.length + depth r y := by
   induction p with
-  | nil => contradiction
-  | @cons a b c e p ih =>
-    rcases closed a hx b e with h | h
-    · subst b
-      exact List.mem_cons_of_mem _ p.start_mem_support
-    · exact List.mem_cons_of_mem _ (ih h hy)
+  | nil => simp
+  | cons e q ih =>
+    have hh := lip r _ _ e
+    simp only [Walk.length_cons]
+    omega
 
-omit [Fintype V] in
-private theorem through_cut {G : SimpleGraph V} (hg : G.Connected) {S : Finset V} {u a b : V}
-    (split : ∀ x ∈ S, ∀ y, G.Adj x y → y = u ∨ y ∈ S)
-    (ha : a ∈ S) (hb : b ∉ S) : G.dist a u + G.dist u b ≤ G.dist a b := by
-  obtain ⟨p,hp⟩ := hg.exists_walk_length_eq_dist a b
-  have hit := separates_walk (S := (S : Set V)) split p ha hb
-  have h₁ := G.dist_le (p.takeUntil u hit)
-  have h₂ := G.dist_le (p.dropUntil u hit)
-  have eq := congrArg SimpleGraph.Walk.length (p.take_spec hit)
-  simp only [Walk.length_append] at eq
+theorem distance_eq (r x : Vertex) : graph.dist x r = depth r x := by
+  obtain ⟨p,h⟩ := realize r x
+  obtain ⟨q,hq⟩ := connected.exists_walk_length_eq_dist x r
+  exact le_antisymm (h ▸ graph.dist_le p) (by simpa [hq,root_depth] using lower r q)
+
+def tableSizes : Finset ℕ :=
+  let e := fun u => univ.sup (fun v => depth u v)
+  (univ.filter fun u => ∀ v, e u ≤ e v).image fun u =>
+    (univ.filter fun v => depth u v = e u).card
+
+theorem sizes : circleSizes graph = {1,4,5,6,8} := by
+  have table : tableSizes = {1,4,5,6,8} := by decide +kernel
+  convert table using 1
+  unfold circleSizes tableSizes
+  simp only [distance_eq]
+
+private theorem degree_bound {T : SimpleGraph Vertex} [DecidableRel T.Adj] (h : T ≤ graph)
+    (v : Vertex) : T.degree v ≤ graph.degree v := degree_le_of_le (v := v) h
+
+private theorem saturated {T : SimpleGraph Vertex} [DecidableRel T.Adj] (h : T ≤ graph)
+    {v w : Vertex} (sat : T.degree v = graph.degree v) (edge : graph.Adj v w) : T.Adj v w := by
+  have sub : T.neighborFinset v ⊆ graph.neighborFinset v := by
+    intro z hz
+    have e : T.Adj v z := by simpa using hz
+    simpa using h e
+  have eq := eq_of_subset_of_card_le sub (by simpa only [card_neighborFinset_eq_degree] using sat.ge)
+  have hw : w ∈ graph.neighborFinset v := by simpa using edge
+  rw [← eq] at hw
+  simpa using hw
+
+/-- A tree cannot contain two simple three-edge routes with different first steps. -/
+private theorem no_parallel {T : SimpleGraph Vertex} (ht : T.IsTree)
+    {s a b c d t : Vertex} (pnd : [s,a,b,t].Nodup) (qnd : [s,c,d,t].Nodup) (different : a ≠ c)
+    (sa : T.Adj s a) (ab : T.Adj a b) (bt : T.Adj b t)
+    (sc : T.Adj s c) (cd : T.Adj c d) (dt : T.Adj d t) : False := by
+  let p : T.Walk s t := .cons sa (.cons ab (.cons bt .nil))
+  let q : T.Walk s t := .cons sc (.cons cd (.cons dt .nil))
+  have hp : p.IsPath := by simpa [Walk.isPath_def,p] using pnd
+  have hq : q.IsPath := by simpa [Walk.isPath_def,q] using qnd
+  have eq := (ht.isAcyclic.subsingleton_path s t).elim (⟨p,hp⟩ : T.Path s t) ⟨q,hq⟩
+  have hs := congrArg (fun w : T.Path s t => w.val.support) eq
+  exact different (show a = c ∧ b = d by simpa [p,q] using hs).1
+
+open scoped Classical in
+private theorem tree_balance {T : SimpleGraph Vertex} (ht : T.IsTree) :
+    leaves T = 2 + ∑ v, (T.degree v - 2) := by
+  have localEq (v : Vertex) : T.degree v + (if T.degree v = 1 then 1 else 0) =
+      2 + (T.degree v - 2) := by
+    have hp := ht.connected.preconnected.degree_pos_of_nontrivial v
+    split_ifs <;> omega
+  have hs := sum_congr (s₁ := (univ : Finset Vertex)) rfl (fun v _ => localEq v)
+  simp only [sum_add_distrib, sum_boole, Nat.cast_id, sum_const, card_univ,
+    Fintype.card_fin, smul_eq_mul, T.sum_degrees_eq_twice_card_edges] at hs
+  have he := ht.card_edgeFinset
+  simp only [Fintype.card_fin] at he
+  have edge_count : T.edgeFinset.card = 14 := by omega
+  rw [edge_count] at hs
+  have h : (univ.filter fun v => T.degree v = 1).card = 2 + ∑ v, (T.degree v - 2) := by omega
+  exact h
+
+/-- With seven units of excess, the edge constraints force two intact routes. -/
+private theorem excess_budget {a b c d h : ℕ} {p q : Prop}
+    (ba : a ≤ 1) (bb : b ≤ 1) (bc : c ≤ 1) (bd : d ≤ 1) (bh : h ≤ 4)
+    (pa : ¬p → h ≤ 3) (pb : ¬q → h ≤ 3) (pq : ¬p → ¬q → h ≤ 2)
+    (ab : a = 1 → p → b = 1 → q → False)
+    (ac : a = 1 → p → c = 1 → d = 1 → False)
+    (bc' : b = 1 → q → c = 1 → d = 1 → False) : a+c+h+b+d ≤ 6 := by
+  by_contra! big
+  by_cases hp : p <;> by_cases hq : q
+  · by_cases x : a = 1 <;> by_cases y : b = 1
+    · exact ab x hp y hq
+    · exact ac x hp (by omega) (by omega)
+    · exact bc' y hq (by omega) (by omega)
+    · omega
+  · have low := pb hq
+    exact ac (by omega) hp (by omega) (by omega)
+  · have low := pa hp
+    exact bc' (by omega) hq (by omega) (by omega)
+  · have low := pq hp hq
+    omega
+
+/-- The three short routes from 3 to 4 force a loss of two units of degree
+excess from the five branch vertices. -/
+theorem leaf_bound {T : SimpleGraph Vertex} (sub : T ≤ graph) (ht : T.IsTree) :
+    leaves T ≤ 8 := by
+  classical
+  let hubs : Finset Vertex := {2,3,4,6,8}
+  have low : ∀ v ∉ hubs, graph.degree v ≤ 2 := by decide +kernel
+  have restrictSum : (∑ v ∈ hubs, (T.degree v - 2)) = ∑ v, (T.degree v - 2) := by
+    apply sum_subset (subset_univ _)
+    intro v _ outside
+    exact Nat.sub_eq_zero_of_le ((degree_bound sub v).trans (low v outside))
+  have sumEq := tree_balance ht
+  rw [← restrictSum] at sumEq
+  simp [hubs] at sumEq
+  have d2 : graph.degree 2 = 3 := by decide +kernel
+  have d3 : graph.degree 3 = 3 := by decide +kernel
+  have d4 : graph.degree 4 = 6 := by decide +kernel
+  have d6 : graph.degree 6 = 3 := by decide +kernel
+  have d8 : graph.degree 8 = 3 := by decide +kernel
+  have b2 := (degree_bound sub 2).trans d2.le
+  have b3 := (degree_bound sub 3).trans d3.le
+  have b4 := (degree_bound sub 4).trans d4.le
+  have b6 := (degree_bound sub 6).trans d6.le
+  have b8 := (degree_bound sub 8).trans d8.le
+  have routeA (full : T.degree 2 = 3) (endEdge : T.Adj 4 5) :
+      T.Adj 3 2 ∧ T.Adj 2 5 ∧ T.Adj 5 4 :=
+    ⟨(saturated sub (full.trans d2.symm) (by decide : graph.Adj 2 3)).symm,
+      saturated sub (full.trans d2.symm) (by decide),endEdge.symm⟩
+  have routeB (full : T.degree 6 = 3) (endEdge : T.Adj 4 14) :
+      T.Adj 3 6 ∧ T.Adj 6 14 ∧ T.Adj 14 4 :=
+    ⟨(saturated sub (full.trans d6.symm) (by decide : graph.Adj 6 3)).symm,
+      saturated sub (full.trans d6.symm) (by decide),endEdge.symm⟩
+  have routeC (first : T.degree 3 = 3) (last : T.degree 8 = 3) :
+      T.Adj 3 7 ∧ T.Adj 7 8 ∧ T.Adj 8 4 :=
+    ⟨saturated sub (first.trans d3.symm) (by decide),
+      (saturated sub (last.trans d8.symm) (by decide : graph.Adj 8 7)).symm,
+      saturated sub (last.trans d8.symm) (by decide)⟩
+  have singleMissing (missA : ¬T.Adj 4 5) (missB : ¬T.Adj 4 14) : T.degree 4 ≤ 4 := by
+    let allowed := ((graph.neighborFinset 4).erase 5).erase 14
+    have count : allowed.card = 4 := by decide +kernel
+    have inc : T.neighborFinset 4 ⊆ allowed := by
+      intro v hv
+      have e : T.Adj 4 v := by simpa using hv
+      refine mem_erase.mpr ⟨fun eq => missB (eq ▸ e), mem_erase.mpr ⟨fun eq => missA (eq ▸ e),?_⟩⟩
+      simpa using sub e
+    simpa only [card_neighborFinset_eq_degree,count] using card_le_card inc
+  have lossA (h : ¬T.Adj 4 5) : T.degree 4 ≤ 5 := by
+    by_contra! high
+    exact h (saturated sub (by omega) (by decide))
+  have lossB (h : ¬T.Adj 4 14) : T.degree 4 ≤ 5 := by
+    by_contra! high
+    exact h (saturated sub (by omega) (by decide))
+  have ab (a : T.Adj 3 2 ∧ T.Adj 2 5 ∧ T.Adj 5 4) (b : T.Adj 3 6 ∧ T.Adj 6 14 ∧ T.Adj 14 4) :=
+    no_parallel ht (by decide) (by decide) (by decide) a.1 a.2.1 a.2.2 b.1 b.2.1 b.2.2
+  have ac (a : T.Adj 3 2 ∧ T.Adj 2 5 ∧ T.Adj 5 4) (c : T.Adj 3 7 ∧ T.Adj 7 8 ∧ T.Adj 8 4) :=
+    no_parallel ht (by decide) (by decide) (by decide) a.1 a.2.1 a.2.2 c.1 c.2.1 c.2.2
+  have bc (b : T.Adj 3 6 ∧ T.Adj 6 14 ∧ T.Adj 14 4) (c : T.Adj 3 7 ∧ T.Adj 7 8 ∧ T.Adj 8 4) :=
+    no_parallel ht (by decide) (by decide) (by decide) b.1 b.2.1 b.2.2 c.1 c.2.1 c.2.2
+  have outer {x : ℕ} (h : x - 2 = 1) : x = 3 := by omega
+  have budget := excess_budget (a := T.degree 2 - 2) (b := T.degree 6 - 2)
+    (c := T.degree 3 - 2) (d := T.degree 8 - 2) (h := T.degree 4 - 2)
+    (p := T.Adj 4 5) (q := T.Adj 4 14)
+    (Nat.sub_le_sub_right b2 2) (Nat.sub_le_sub_right b6 2)
+    (Nat.sub_le_sub_right b3 2) (Nat.sub_le_sub_right b8 2) (Nat.sub_le_sub_right b4 2)
+    (fun x => Nat.sub_le_sub_right (lossA x) 2)
+    (fun x => Nat.sub_le_sub_right (lossB x) 2)
+    (fun x y => Nat.sub_le_sub_right (singleMissing x y) 2)
+    (fun a x b y => ab (routeA (outer a) x) (routeB (outer b) y))
+    (fun a x c d => ac (routeA (outer a) x) (routeC (outer c) (outer d)))
+    (fun b y c d => bc (routeB (outer b) y) (routeC (outer c) (outer d)))
+  rw [sumEq]
+  simpa only [Nat.add_assoc] using Nat.add_le_add_left budget 2
+
+/-- The nontrivial graph violates Entry 154. -/
+theorem not_conjecture154 : ¬ Conjecture154 := by
+  intro bound
+  have someSize : (circleSizes graph).Nonempty := by rw [sizes]; decide
+  obtain ⟨T,sub,tree,h⟩ := bound Vertex graph connected someSize
+  have hm : (circleSizes graph).max' someSize = 8 := by
+    simp only [sizes]; rfl
+  have hn : (circleSizes graph).min' someSize = 1 := by
+    simp only [sizes]; rfl
+  rw [hm,hn,mul_one] at h
+  have cap := leaf_bound sub tree
   omega
 
-/-- If deleting a center separates a nonempty set from another center, that set
-contributes a leaf in addition to the entire radial circle of the first center. -/
-theorem separated_centers [Nontrivial V] (G : SimpleGraph V) (hg : G.Connected) {u b : V}
-    (hb : b ∈ centers G) (different : u ≠ b) {S : Finset V} (has : S.Nonempty) (outside : b ∉ S)
-    (split : ∀ x ∈ S, ∀ y, G.Adj x y → y = u ∨ y ∈ S) :
-    ∃ T ≤ G, T.IsTree ∧ (circle G u).card + 1 ≤ leaves T := by
-  obtain ⟨w,hw,top⟩ := S.exists_max_image (fun x => G.dist x u) has
-  have peak : w ∈ peaks G u := by
-    refine mem_filter.mpr ⟨mem_univ _,fun y e => ?_⟩
-    rcases split w hw y e with rfl | h
-    · simp
-    · exact top y h
-  have pos := hg.pos_dist_of_ne different
-  have far := through_cut hg split hw outside
-  have low := dist_bound G b w
-  have minE := (mem_filter.mp hb).2 u
-  have internal : w ∉ circle G u := by
-    intro h
-    have eq := (mem_filter.mp h).2
-    omega
-  obtain ⟨T,hT,ht,hle⟩ := peak_leaves G hg u
-  have inc : insert w (circle G u) ⊆ univ.filter (fun v => T.degree v = 1) := by
-    intro v hv
-    rw [mem_insert] at hv
-    rcases hv with rfl | h
-    · exact mem_filter.mpr ⟨mem_univ _,hle _ peak⟩
-    · exact mem_filter.mpr ⟨mem_univ _,hle v (circle_subset_peaks G u h)⟩
-  exact ⟨T,hT,ht,by simpa only [card_insert_of_notMem internal,leaves] using card_le_card inc⟩
-
-omit [Fintype V] in
-/-- A walk leaving a region meets a vertex on its prescribed boundary. -/
-private theorem walk_exit {G : SimpleGraph V} {S D : Set V} {x y : V}
-    (boundary : ∀ a ∈ S, ∀ b, G.Adj a b → b ∈ S ∨ b ∈ D)
-    (p : G.Walk x y) (hx : x ∈ S) (hy : y ∉ S) : ∃ z ∈ D, z ∈ p.support := by
-  induction p with
-  | nil => contradiction
-  | @cons a b c e p ih =>
-    rcases boundary a hx b e with h | h
-    · obtain ⟨z,hz,hp⟩ := ih h hy
-      exact ⟨z,hz,List.mem_cons_of_mem _ hp⟩
-    · exact ⟨b,h,List.mem_cons_of_mem _ p.start_mem_support⟩
-
-omit [Fintype V] in
-private theorem geodesic_via {G : SimpleGraph V} {x y z : V}
-    (p : G.Walk x y) (hp : p.length = G.dist x y) (hz : z ∈ p.support) :
-    G.dist x z + G.dist z y ≤ G.dist x y := by
-  have hl := G.dist_le (p.takeUntil z hz)
-  have hr := G.dist_le (p.dropUntil z hz)
-  have eq := congrArg SimpleGraph.Walk.length (p.take_spec hz)
-  simp only [Walk.length_append] at eq
-  omega
-
-/-- In a component separated from b by the root and its outer sphere, the layer
-at complementary depth consists of farthest vertices for the center b. -/
-theorem complementary_layer (G : SimpleGraph V) (hg : G.Connected) {u b : V}
-    (hb : b ∈ centers G) {S : Set V} (outside : b ∉ S)
-    (barrier : ∀ x ∈ S, ∀ y, G.Adj x y → y ∈ S ∨ y = u ∨ y ∈ circle G u)
-    {x : V} (inside : x ∈ S) (level : G.dist x u + G.dist u b = eccentricity G u) :
-    x ∈ circle G b := by
-  obtain ⟨p,hp⟩ := hg.exists_walk_length_eq_dist x b
-  obtain ⟨z,hz,hit⟩ := walk_exit (D := {v | v = u ∨ v ∈ circle G u}) barrier p inside outside
-  have via := geodesic_via p hp hit
-  have ub := (mem_filter.mp hb).2 u
-  have xb := dist_bound G b x
-  refine mem_filter.mpr ⟨mem_univ _,?_⟩
-  rcases hz with rfl | hz
-  · omega
-  · have az := (mem_filter.mp hz).2
-    have left : G.dist z u ≤ G.dist z x + G.dist x u := hg.dist_triangle
-    have right : G.dist z u ≤ G.dist z b + G.dist b u := hg.dist_triangle
-    rw [G.dist_comm (u := z) (v := x)] at left
-    rw [G.dist_comm (u := b) (v := u)] at right
-    omega
-
-/-- If the farthest vertex of b is unique, so is any vertex at the complementary
-depth on the other side of this separation. -/
-theorem unique_complementary_layer (G : SimpleGraph V) (hg : G.Connected) {u b : V}
-    (hb : b ∈ centers G) (one : (circle G b).card = 1) {S : Finset V} (outside : b ∉ S)
-    (barrier : ∀ x ∈ S, ∀ y, G.Adj x y → y ∈ S ∨ y = u ∨ y ∈ circle G u) :
-    (S.filter (fun x => G.dist x u + G.dist u b = eccentricity G u)).card ≤ 1 := by
-  rw [← one]
-  exact card_le_card fun x hx => complementary_layer G hg hb (S := (S : Set V))
-    outside barrier (mem_filter.mp hx).1 (mem_filter.mp hx).2
-
-/-- At the next depth, a vertex which is not farthest from b forces a farthest
-vertex of u reachable from both x and b along geodesics directed away from u. -/
-theorem next_layer_connector (G : SimpleGraph V) (hg : G.Connected) {u b : V}
-    (hb : b ∈ centers G) {S : Set V} (outside : b ∉ S)
-    (barrier : ∀ x ∈ S, ∀ y, G.Adj x y → y ∈ S ∨ y = u ∨ y ∈ circle G u)
-    {x : V} (inside : x ∈ S) (level : G.dist x u + G.dist u b = eccentricity G u + 1)
-    (notFar : x ∉ circle G b) :
-    ∃ a ∈ circle G u, G.dist x a + G.dist x u = eccentricity G u ∧
-      G.dist b a + G.dist b u = eccentricity G u := by
-  obtain ⟨p,hp⟩ := hg.exists_walk_length_eq_dist x b
-  obtain ⟨a,ha,hit⟩ := walk_exit (D := {v | v = u ∨ v ∈ circle G u}) barrier p inside outside
-  have via := geodesic_via p hp hit
-  have ub := (mem_filter.mp hb).2 u
-  have xb := dist_bound G b x
-  have strict : G.dist x b < eccentricity G b := lt_of_le_of_ne xb (fun h =>
-    notFar (mem_filter.mpr ⟨mem_univ _,h⟩))
-  rcases ha with rfl | ha
-  · omega
-  · refine ⟨a,ha,?_⟩
-    have au := (mem_filter.mp ha).2
-    have left : G.dist a u ≤ G.dist a x + G.dist x u := hg.dist_triangle
-    have right : G.dist a u ≤ G.dist a b + G.dist b u := hg.dist_triangle
-    rw [G.dist_comm (u := a) (v := x)] at left
-    rw [G.dist_comm (u := a) (v := b)] at via right
-    rw [G.dist_comm (u := u) (v := b)] at level
-    omega
-
-#print axioms unique_complementary_layer
-#print axioms next_layer_connector
-#print axioms separated_centers
-#print axioms min_circle_two
-end RadialCircles
+#print axioms not_conjecture154
+end RadialExample
