@@ -1,6 +1,6 @@
 name = "radialcircles"
 version = "1.0.0"
-defaultTargets = ["Solution", "CoreExchange"]
+defaultTargets = ["Solution", "CoreExchange", "PrivateChildren"]
 
 [[require]]
 name = "mathlib"
@@ -12,3 +12,6 @@ name = "Solution"
 
 [[lean_lib]]
 name = "CoreExchange"
+
+[[lean_lib]]
+name = "PrivateChildren"
